@@ -208,11 +208,10 @@ module Test
           result
         end
 
-        @@added_method_names = {}
         def method_added(name) # :nodoc:
           super
           return if Unit.non_main_ractor?
-          added_method_names = (@@added_method_names[self] ||= {})
+          added_method_names = (@added_method_names ||= {})
           stringified_name = name.to_s
           if added_method_names.key?(stringified_name)
             attribute(:redefined, {:backtrace => caller}, {}, stringified_name)
@@ -240,7 +239,7 @@ module Test
         end
 
         def added_method_names # :nodoc:
-          (@@added_method_names[self] ||= {}).keys
+          (@added_method_names ||= {}).keys
         end
 
         # Rolls up all of the test* methods in the fixture into
