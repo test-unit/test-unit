@@ -26,6 +26,9 @@ module Test
       end
 
       def setup
+        if Unit.non_main_ractor?
+          omit("can't define test in non-main Ractor")
+        end
         @tc_failure_error = Class.new(TestCase) do
           def test_failure
             assert_block("failure") do
@@ -1187,6 +1190,9 @@ module Test
 
           class TestNoInheritance < self
             def setup
+              if Unit.non_main_ractor?
+                omit("can't define test in non-main Ractor")
+              end
               @test_case = Class.new(TestCase) do
                 extend CallLogger
 

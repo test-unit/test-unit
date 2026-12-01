@@ -37,6 +37,11 @@ module Test
     #   end
 
     module Assertions
+      class << self
+        def on_ractor_start
+          Ractor.make_shareable(AssertionMessage::Inspector.inspector_classes)
+        end
+      end
 
       ##
       # The assertion upon which all other assertions are based. Passes if the

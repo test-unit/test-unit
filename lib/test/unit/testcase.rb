@@ -193,6 +193,14 @@ module Test
           true
         end
 
+        def on_ractor_start
+          Util::BacktraceFilter.on_ractor_start
+          Ractor.make_shareable(ExceptionHandler.exception_handlers)
+          Ractor.make_shareable(@added_method_names)
+          Ractor.make_shareable(@attributes_table)
+          fixture.on_ractor_start
+        end
+
         def inherited(sub_class) # :nodoc:
           DESCENDANTS << sub_class unless Unit.non_main_ractor?
           super

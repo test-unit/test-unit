@@ -176,6 +176,10 @@ jobs:
             ruby-version: "head"
             runs-on: "ubuntu-latest"
             rubyopt: "--enable-frozen-string-literal"
+          - name: "head + Ractor"
+            ruby-version: "head"
+            runs-on: "ubuntu-latest"
+            testopts: "--parallel=ractor"
           # Ruby Box is experimental. Allow this to fail until the
           # required fixes are released in Ruby head.
           - name: "head + Ruby Box"
