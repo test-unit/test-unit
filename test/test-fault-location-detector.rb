@@ -60,6 +60,12 @@ class TestFaultLocationDetector < Test::Unit::TestCase
   end
 
   class TestSourceLocation < self
+    class << self
+      def parallel_safe?
+        false
+      end
+    end
+
     setup
     def setup_check_source_location(&_)
       unless lambda {}.respond_to?(:source_location)

@@ -233,6 +233,12 @@ EOM
         end
 
         class TestSystemMessage < self
+          class << self
+            def parallel_safe?
+              false
+            end
+          end
+
           def test_different_type
             message = <<-EOM.chomp
 <"111111"> expected but was

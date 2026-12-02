@@ -1,5 +1,8 @@
 class TestUnitColorScheme < Test::Unit::TestCase
   def test_register
+    if Test::Unit.non_main_ractor?
+      omit("can't change ColorScheme in non-main Ractor")
+    end
     inverted_scheme_spec = {
       "success" => {:name => "red"},
       "failure" => {:name => "green"},
