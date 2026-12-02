@@ -6,6 +6,7 @@
 
 require_relative "collector/descendant"
 require_relative "ractor-test-result"
+require_relative "test-finder"
 require_relative "test-ractor-run-context"
 require_relative "test-suite-runner"
 
@@ -38,12 +39,13 @@ module Test
         def run
           collector = Collector::Descendant.new
           suite = collector.collect(@data.base_directory, @data.test_case_descendants)
+          test_finder = TestFinder.new(suite)
 
           loop do
             send(status: :ready)
             test_name = receive
             break if test_name.nil?
-            test = suite.find(test_name)
+            test = test_finder.find(test_name)
             result = RactorTestResult.new(@data.producer_port)
             run_context = TestRunContext.new(TestSuiteRunner)
 
