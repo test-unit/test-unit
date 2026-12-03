@@ -713,6 +713,33 @@ module Test
         end
       end
 
+      class TestNoWarning < self
+        class << self
+          # capture_output replaces process global $stdout/$stderr.
+          def parallel_safe?
+            false
+          end
+        end
+
+        def test_test_order
+          test_case = Class.new(TestCase)
+          assert_equal(["", ""],
+                       capture_output do
+                         test_case.test_order = :defined
+                         test_case.test_order = :random
+                       end)
+        end
+
+        def test_notify_no_assertions
+          test_case = Class.new(TestCase)
+          assert_equal(["", ""],
+                       capture_output do
+                         test_case.notify_no_assertions = true
+                         test_case.notify_no_assertions = false
+                       end)
+        end
+      end
+
       class TestNoAssertions < self
         def notifications(test_case)
           test = test_case.new("test_it")
