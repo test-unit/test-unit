@@ -39,11 +39,13 @@ require_relative "../unit"
 Test::Unit::TestCase.notify_no_assertions = true if notify_no_assertions
 require_relative "collector/load"
 require_relative "process-test-result"
+require_relative "test-finder"
 require_relative "worker-context"
 Test::Unit::AutoRunner.need_auto_run = false
 collector = Test::Unit::Collector::Load.new
 collector.base = base_directory
 suite = collector.collect(*test_paths)
+test_finder = Test::Unit::TestFinder.new(suite)
 
 io_open = lambda do |&block|
   if Gem.win_platform?
@@ -67,7 +69,7 @@ io_open.call do |data_input, data_output|
     data_output.flush
     test_name = Marshal.load(data_input)
     break if test_name.nil?
-    test = suite.find(test_name)
+    test = test_finder.find(test_name)
     result = Test::Unit::ProcessTestResult.new(data_output)
     run_context = Test::Unit::TestRunContext.new(Test::Unit::TestSuiteRunner)
 

@@ -50,19 +50,6 @@ module Test
         @elapsed_time = nil
       end
 
-      def find(name)
-        return self if @name == name
-        @tests.each do |test|
-          if test.class.test_suite?
-            t = test.find(name)
-            return t if t
-          else
-            return test if test.name == name
-          end
-        end
-        nil
-      end
-
       def parallel_safe?
         return true if @test_case.nil?
         @test_case.parallel_safe?
