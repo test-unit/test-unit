@@ -144,6 +144,7 @@ module Test
             # duplicated because callback_method_name uses callback.object_id.
             # See also: https://github.com/test-unit/test-unit/issues/179
             @callbacks[callback] = true
+            callback = Unit.shareable_lambda_if_possible(&callback)
             @test_case.__send__(:define_method, method_name, &callback)
           else
             method_name = method_name_or_callback
