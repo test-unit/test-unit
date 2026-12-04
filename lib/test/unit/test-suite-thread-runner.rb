@@ -63,15 +63,26 @@ module Test
       def run_tests_recursive(test_suite, worker_context, &progress_block)
         run_context = worker_context.run_context
         if test_suite.have_fixture?
-          task = lambda do |stop_tag, worker_id|
-            sub_result = SubTestResult.new(worker_context.result)
-            sub_result.stop_tag = stop_tag
-            sub_runner = TestSuiteRunner.new(test_suite)
-            sub_run_context = TestRunContext.new(TestSuiteRunner)
-            sub_worker_context = WorkerContext.new(worker_id, sub_run_context, sub_result)
-            sub_runner.run(sub_worker_context, &progress_block)
+          if test_suite.parallel_safe_recursive?
+            task = lambda do |stop_tag, worker_id|
+              sub_result = SubTestResult.new(worker_context.result)
+              sub_result.stop_tag = stop_tag
+              sub_runner = TestSuiteRunner.new(test_suite)
+              sub_run_context = TestRunContext.new(TestSuiteRunner)
+              sub_worker_context = WorkerContext.new(worker_id, sub_run_context, sub_result)
+              sub_runner.run(sub_worker_context, &progress_block)
+            end
+            run_context.queue << task
+          else
+            run_context.parallel_unsafe_tests << lambda do
+              sub_runner = TestSuiteRunner.new(test_suite)
+              sub_run_context = TestRunContext.new(TestSuiteRunner)
+              sub_worker_context = WorkerContext.new(worker_context.id,
+                                                     sub_run_context,
+                                                     worker_context.result)
+              sub_runner.run(sub_worker_context, &progress_block)
+            end
           end
-          run_context.queue << task
         else
           test_suite.tests.each do |test|
             if test.class.test_suite?
