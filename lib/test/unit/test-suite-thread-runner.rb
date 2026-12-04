@@ -67,7 +67,8 @@ module Test
             sub_result = SubTestResult.new(worker_context.result)
             sub_result.stop_tag = stop_tag
             sub_runner = TestSuiteRunner.new(test_suite)
-            sub_worker_context = WorkerContext.new(worker_id, run_context, sub_result)
+            sub_run_context = TestRunContext.new(TestSuiteRunner)
+            sub_worker_context = WorkerContext.new(worker_id, sub_run_context, sub_result)
             sub_runner.run(sub_worker_context, &progress_block)
           end
           run_context.queue << task
