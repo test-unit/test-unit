@@ -55,6 +55,12 @@ module Test
         @test_case.parallel_safe?
       end
 
+      def parallel_safe_recursive?
+        return false unless parallel_safe?
+        sub_test_suites = @tests.select {|test| test.class.test_suite?}
+        sub_test_suites.all? {|test_suite| test_suite.parallel_safe_recursive?}
+      end
+
       def have_fixture?
         return false if @test_case.nil?
         return true if @test_case.method(:startup).owner != TestCase.singleton_class

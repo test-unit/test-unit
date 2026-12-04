@@ -158,7 +158,18 @@ module Test
       def run_tests_recursive(test_suite, worker_context, &progress_block)
         run_context = worker_context.run_context
         if test_suite.have_fixture?
-          run_context.test_names << test_suite.name
+          if test_suite.parallel_safe_recursive?
+            run_context.test_names << test_suite.name
+          else
+            run_context.parallel_unsafe_tests << lambda do
+              sub_run_context = TestRunContext.new(TestSuiteRunner)
+              sub_worker_context = WorkerContext.new(worker_context.id,
+                                                     sub_run_context,
+                                                     worker_context.result)
+              sub_runner = TestSuiteRunner.new(test_suite)
+              sub_runner.run(sub_worker_context, &progress_block)
+            end
+          end
         else
           test_suite.tests.each do |test|
             if test.class.test_suite?
