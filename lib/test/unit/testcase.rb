@@ -198,6 +198,7 @@ module Test
           Ractor.make_shareable(ExceptionHandler.exception_handlers)
           Ractor.make_shareable(@added_method_names)
           Ractor.make_shareable(@attributes_table)
+          find_parent_test_case
           fixture.on_ractor_start
         end
 
