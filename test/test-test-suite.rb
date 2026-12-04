@@ -148,6 +148,43 @@ module Test
         assert_not_equal(suite1, Object.new)
         assert_not_equal(Object.new, suite1)
       end
+
+      class TestParallelSafeRecursive < self
+        def setup
+          @test_case = Class.new(TestCase) do
+            def test_in_test_case
+            end
+          end
+          @sub_test_case = Class.new(@test_case) do
+            def test_in_sub_test_case
+            end
+          end
+          @test_suite = @test_case.suite
+          @test_suite << @sub_test_case.suite
+        end
+
+        def test_parallel_safe
+          assert_true(@test_suite.parallel_safe_recursive?)
+        end
+
+        def test_parallel_unsafe
+          class << @test_case
+            def parallel_safe?
+              false
+            end
+          end
+          assert_false(@test_suite.parallel_safe_recursive?)
+        end
+
+        def test_parallel_unsafe_sub_test_case
+          class << @sub_test_case
+            def parallel_safe?
+              false
+            end
+          end
+          assert_false(@test_suite.parallel_safe_recursive?)
+        end
+      end
     end
   end
 end
