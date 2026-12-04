@@ -181,8 +181,8 @@ module Test
         #
         # @since 3.7.9
         def notify_no_assertions=(boolean)
-          define_singleton_method(:notify_no_assertions?,
-                                  Unit.shareable_lambda {boolean})
+          redefine_singleton_method(:notify_no_assertions?,
+                                    &Unit.shareable_lambda {boolean})
         end
 
         def test_suite?
@@ -354,7 +354,7 @@ module Test
         # :defined
         # : Tests are sorted in defined order.
         def test_order=(order)
-          define_singleton_method(:test_order, Unit.shareable_lambda {order})
+          redefine_singleton_method(:test_order, &Unit.shareable_lambda {order})
         end
 
         # Defines a test in declarative syntax or marks
@@ -634,6 +634,15 @@ module Test
           encoded_name = [sub_test_case.name].pack("m").delete("\n=+/")
           const_set(:"TEST_#{encoded_name}", sub_test_case)
           sub_test_case
+        end
+
+        # @private
+        def redefine_singleton_method(name, &block)
+          # Ruby warns if we define a method again without removing it.
+          if singleton_methods(false).include?(name)
+            singleton_class.__send__(:remove_method, name)
+          end
+          define_singleton_method(name, &block)
         end
       end
 
