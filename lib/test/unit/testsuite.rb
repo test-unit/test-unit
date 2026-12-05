@@ -50,6 +50,16 @@ module Test
         @elapsed_time = nil
       end
 
+      def test_names
+        @tests.collect do |test|
+          if test.class.test_suite?
+            [test.name, test.test_names]
+          else
+            test.name
+          end
+        end
+      end
+
       def parallel_safe?
         return true if @test_case.nil?
         @test_case.parallel_safe?

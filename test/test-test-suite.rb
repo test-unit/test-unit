@@ -185,6 +185,41 @@ module Test
           assert_false(@test_suite.parallel_safe_recursive?)
         end
       end
+
+      class TestTestNames < self
+        def setup
+          @test_case = Class.new(TestCase) do
+            def self.name
+              "test-case"
+            end
+
+            def test_in_test_case
+            end
+          end
+          @test_suite = @test_case.suite
+        end
+
+        def test_test_names
+          assert_equal(["test_in_test_case(test-case)"],
+                       @test_suite.test_names)
+        end
+
+        def test_test_names_sub_test_case
+          sub_test_case = @test_case.sub_test_case("sub-test-case") do
+            def test_in_sub_test_case
+            end
+          end
+          @test_suite << sub_test_case.suite
+          assert_equal([
+                         "test_in_test_case(test-case)",
+                         [
+                           "test-case::sub-test-case",
+                           ["test_in_sub_test_case(test-case::sub-test-case)"],
+                         ],
+                       ],
+                       @test_suite.test_names)
+        end
+      end
     end
   end
 end
