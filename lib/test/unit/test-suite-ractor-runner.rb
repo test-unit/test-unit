@@ -43,9 +43,9 @@ module Test
 
           loop do
             send(status: :ready)
-            test_name = receive
+            test_name, test_names = receive
             break if test_name.nil?
-            test = test_finder.find(test_name)
+            test = test_finder.find(test_name, test_names)
             result = RactorTestResult.new(@data.producer_port)
             run_context = TestRunContext.new(TestSuiteRunner)
 
@@ -159,7 +159,7 @@ module Test
         run_context = worker_context.run_context
         if test_suite.have_fixture?
           if test_suite.parallel_safe_recursive?
-            run_context.test_names << test_suite.name
+            run_context.test_names << [test_suite.name, test_suite.test_names]
           else
             run_context.parallel_unsafe_tests << lambda do
               sub_run_context = TestRunContext.new(TestSuiteRunner)

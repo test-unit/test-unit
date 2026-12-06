@@ -67,9 +67,9 @@ io_open.call do |data_input, data_output|
   loop do
     Marshal.dump({status: :ready}, data_output)
     data_output.flush
-    test_name = Marshal.load(data_input)
+    test_name, test_names = Marshal.load(data_input)
     break if test_name.nil?
-    test = test_finder.find(test_name)
+    test = test_finder.find(test_name, test_names)
     result = Test::Unit::ProcessTestResult.new(data_output)
     run_context = Test::Unit::TestRunContext.new(Test::Unit::TestSuiteRunner)
 
