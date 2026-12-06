@@ -1,5 +1,64 @@
 # News
 
+## 3.8.0 - 2026-12-07 {#version-3-8-0}
+
+### Improvements
+
+  * Added support for Ractor based parallel test running. You can use
+    it by the `--parallel=ractor` option. You need Ruby 4.1 or later.
+    Tests run in non-main Ractors. If the tests pass, the tested code
+    works in a non-main Ractor. You can disable parallel test running
+    per test case by defining `parallel_safe?` class method that
+    returns `false`. The test case runs in the main Ractor.
+    * GH-235
+    * GH-411
+    * GH-414
+    * GH-415
+    * GH-416
+    * GH-417
+    * GH-418
+    * GH-419
+    * GH-420
+    * GH-423
+    * GH-424
+    * GH-425
+    * GH-426
+    * GH-427
+    * GH-428
+    * GH-431
+    * GH-433
+    * GH-434
+    * Co authored by Naoto Ono
+
+### Fixes
+
+  * Suppressed method redefined warnings with the
+    `--notify-no-assertions` option.
+    * GH-427
+
+  * parallel: thread: Fixed a bug that tests in a sub test case don't
+    run when the parent test case has startup/shutdown (test case level
+    setup/teardown).
+    * GH-429
+    * GH-430
+
+  * parallel: thread: Fixed a bug that `parallel_safe?` is ignored
+    when the test case has startup/shutdown.
+    * GH-432
+
+  * parallel: process: Fixed a bug that filters such as the `-n`
+    option are ignored when the test case has startup/shutdown.
+    * GH-434
+
+  * parallel: process: Fixed a bug that tests declared with
+    `Test::Unit::TestCase.ractor` don't run when the test case has
+    startup/shutdown.
+    * GH-434
+
+### Thanks
+
+  * Naoto Ono
+
 ## 3.7.9 - 2026-11-24 {#version-3-7-9}
 
 ### Improvements
