@@ -17,32 +17,106 @@ module Test
       MAIN_TO_WORKER_INPUT_FILENO = 3
       WORKER_TO_MAIN_OUTPUT_FILENO = 4
 
+      # This is reported as an error when a worker exits before it
+      # finishes its tests.
+      class WorkerExited < StandardError
+      end
+
       class << self
         class Worker
-          attr_reader :main_to_worker_output, :worker_to_main_input
+          attr_reader :pid, :main_to_worker_output, :worker_to_main_input
+          # The name of the test or the test suite that is sent to the
+          # worker.
+          attr_reader :sent_name
+          attr_reader :running_test_name
           def initialize(pid, main_to_worker_output, worker_to_main_input)
             @pid = pid
             @main_to_worker_output = main_to_worker_output
             @worker_to_main_input = worker_to_main_input
+            @sent_name = nil
+            @test_suite_sent = false
+            @running_test_name = nil
+            @status = nil
+          end
+
+          def connect(data_socket)
+            @main_to_worker_output = data_socket
+            @worker_to_main_input = data_socket
           end
 
           def receive
-            Marshal.load(@worker_to_main_input)
+            data = Marshal.load(@worker_to_main_input)
+            update_names(data)
+            data
+          rescue EOFError, SystemCallError
+            {status: :exited}
+          rescue ArgumentError => error
+            # The worker exited before it sent all data.
+            raise unless error.message == "marshal data too short"
+            {status: :exited}
           end
 
           def send(data)
-            Marshal.dump(data, @main_to_worker_output)
+            @main_to_worker_output.write(Marshal.dump(data))
             @main_to_worker_output.flush
+          rescue SystemCallError
+            # The worker exited. #receive returns :exited for it.
+          end
+
+          def run_test(test_name)
+            # This is [test_suite_name, test_names] for a test case that
+            # has the test case level fixture.
+            @sent_name, sub_test_names = test_name
+            @test_suite_sent = !sub_test_names.nil?
+            send(test_name)
           end
 
           def wait
+            return @status if exited?
             begin
-              Process.waitpid(@pid)
+              _, @status = Process.waitpid2(@pid)
             ensure
+              close
+            end
+            @status
+          end
+
+          def check_exited
+            return if exited?
+            _, @status = Process.waitpid2(@pid, Process::WNOHANG)
+          end
+
+          def test_suite_sent?
+            @test_suite_sent
+          end
+
+          def exited?
+            not @status.nil?
+          end
+
+          def close
+            [@main_to_worker_output, @worker_to_main_input].each do |io|
+              next if io.nil? or io.closed?
               begin
-                @main_to_worker_output.close
-              ensure
-                @worker_to_main_input.close
+                io.close
+              rescue SystemCallError
+                # The worker exited before it read all data.
+              end
+            end
+          end
+
+          private
+          def update_names(data)
+            case data[:status]
+            when :ready
+              @sent_name = nil
+              @test_suite_sent = false
+            when :event
+              case data[:event_name]
+              when TestCase::STARTED
+                @running_test_name, = data[:args]
+              when TestCase::FINISHED
+                @running_test_name = nil
               end
             end
           end
@@ -80,8 +154,7 @@ module Test
                   # On Windows, file descriptors 3 and above cannot be passed to
                   # child processes.
                   pid = spawn(*command_line)
-                  # They are replaced later. This is just for ensuring calling
-                  # `Process.waitpid(pid)` on error.
+                  # They are connected later.
                   workers << Worker.new(pid, nil, nil)
                 else
                   main_to_worker_input, main_to_worker_output = IO.pipe
@@ -93,35 +166,40 @@ module Test
                   workers << Worker.new(pid, main_to_worker_output, worker_to_main_input)
                 end
               end
-              if Gem.win_platform?
-                workers = workers.collect do
-                  data_socket = tcp_server.accept
-                  pid = Marshal.load(data_socket)
-                  Worker.new(pid, data_socket, data_socket)
-                end
-              end
+              accept_workers(tcp_server, workers) if Gem.win_platform?
 
               run_context = TestProcessRunContext.new(self)
               yield(run_context)
               run_context.progress_block.call(TestSuite::STARTED, test_suite.name)
               run_context.progress_block.call(TestSuite::STARTED_OBJECT, test_suite)
 
-              worker_inputs = workers.collect(&:worker_to_main_input)
-              until run_context.test_names.empty? do
-                select_each_worker(worker_inputs, workers) do |_, worker, data|
+              exited_workers, running_workers = workers.partition(&:exited?)
+              exited_workers.each do |worker|
+                add_worker_exited_error(result, test_suite, worker)
+              end
+              worker_inputs = running_workers.collect(&:worker_to_main_input)
+              until run_context.test_names.empty? or worker_inputs.empty? do
+                select_each_worker(worker_inputs, workers) do |worker_to_main_input, worker, data|
                   case data[:status]
                   when :ready
                     test_name = run_context.test_names.shift
                     break if test_name.nil?
-                    worker.send(test_name)
+                    worker.run_test(test_name)
                   when :result
                     add_result(result, data)
                   when :event
                     emit_event(options[:event_listener], data)
+                  when :exited
+                    worker_inputs.delete(worker_to_main_input)
+                    add_worker_exited_error(result, test_suite, worker)
                   end
                 end
               end
+              unless run_context.test_names.empty?
+                add_not_run_error(result, test_suite, run_context.test_names)
+              end
               workers.each do |worker|
+                next if worker.exited?
                 worker.send(nil)
               end
               until worker_inputs.empty? do
@@ -134,9 +212,17 @@ module Test
                   when :done
                     worker_inputs.delete(worker_to_main_input)
                     worker.send(nil)
+                  when :exited
+                    worker_inputs.delete(worker_to_main_input)
+                    add_worker_exited_error(result, test_suite, worker)
                   end
                 end
               end
+            rescue Exception
+              # Workers that wait for the next test exit when their input
+              # is closed.
+              workers.each(&:close)
+              raise
             ensure
               workers.each do |worker|
                 worker.wait
@@ -159,6 +245,24 @@ module Test
           end
         end
 
+        def accept_workers(tcp_server, workers)
+          waiting_workers = workers.dup
+          until waiting_workers.empty? do
+            if IO.select([tcp_server], nil, nil, 0.1)
+              data_socket = tcp_server.accept
+              pid = Marshal.load(data_socket)
+              worker = waiting_workers.find {|w| w.pid == pid}
+              worker.connect(data_socket)
+              waiting_workers.delete(worker)
+            else
+              # A worker may exit before it connects. For example, a test
+              # file may call `exit`.
+              waiting_workers.each(&:check_exited)
+              waiting_workers.reject!(&:exited?)
+            end
+          end
+        end
+
         def select_each_worker(worker_inputs, workers)
           readables, = IO.select(worker_inputs)
           readables.each do |worker_to_main_input|
@@ -174,6 +278,34 @@ module Test
           action = data[:action]
           args = data[:args]
           result.__send__(action, *args)
+        end
+
+        def add_worker_exited_error(result, test_suite, worker)
+          # The worker may still be running when Marshal.load raises an
+          # exception in #marshal_load of an object in a test.
+          worker.close
+          message = "A worker process exited: #{worker.wait}"
+          test_name = worker.running_test_name
+          sent_name = worker.sent_name
+          if worker.test_suite_sent?
+            message += ": Other tests in #{sent_name} may not be run"
+          end
+          add_error(result, test_name || sent_name || test_suite.name, message)
+          result.add_run if test_name
+        end
+
+        def add_not_run_error(result, test_suite, test_names)
+          names = test_names.collect {|name,| name}
+          add_error(result,
+                    test_suite.name,
+                    "All worker processes exited before they run: " +
+                    names.join(", "))
+        end
+
+        def add_error(result, name, message)
+          exception = WorkerExited.new(message)
+          exception.set_backtrace([])
+          result.add_error(Error.new(name, exception))
         end
 
         def emit_event(event_listener, data)

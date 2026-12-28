@@ -53,7 +53,9 @@ module Test
       private
 
       def send_result(action, *args)
-        Marshal.dump({status: :result, action: action, args: args}, @output)
+        # Dump all data first. Marshal.dump(data, @output) may leave
+        # incomplete data in the output when it raises an exception.
+        @output.write(Marshal.dump({status: :result, action: action, args: args}))
         @output.flush
       end
     end
