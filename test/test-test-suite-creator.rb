@@ -21,6 +21,32 @@ module Test
         end
       end
 
+      class TestSameDataLabel < self
+        class << self
+          # Test::Unit::TestCase.data isn't available in non-main
+          # Ractor.
+          def parallel_safe?
+            false
+          end
+        end
+
+        def setup
+          @test_case = Class.new(TestCase) do
+            data("label1", 1)
+            data("label1", 2)
+            data("label2", 3)
+            def test_data(data)
+            end
+          end
+        end
+
+        def test_ordinal
+          tests = TestSuiteCreator.new(@test_case).create.tests
+          assert_equal([[1, 1], [2, 2], [3, 1]],
+                       tests.collect {|test| [test.data, test.same_name_ordinal]})
+        end
+      end
+
       class TestInherited < self
         def setup
           @parent_test_case = Class.new(TestCase) do

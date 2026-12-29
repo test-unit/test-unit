@@ -1141,6 +1141,36 @@ module Test
           end
         end
 
+        def test_constant_same_name
+          test_case = Class.new(TestCase)
+          sub_test_cases = 3.times.collect do
+            test_case.sub_test_case("sub test case") do
+            end
+          end
+          constants = test_case.constants(false).collect do |name|
+            test_case.const_get(name, false)
+          end
+          assert_equal(sub_test_cases.sort_by(&:object_id),
+                       constants.sort_by(&:object_id))
+        end
+
+        def test_constant_same_name_load_order
+          # They are in different lines. So their constant names must not
+          # depend on the order.
+          definitions = [
+            lambda {|test_case| test_case.sub_test_case("sub") {def test_1; end}},
+            lambda {|test_case| test_case.sub_test_case("sub") {def test_2; end}},
+          ]
+          constant_names = [definitions, definitions.reverse].collect do |ds|
+            test_case = Class.new(TestCase)
+            ds.each {|definition| definition.call(test_case)}
+            test_case.constants(false).sort_by do |name|
+              test_case.const_get(name, false).public_instance_methods(false)
+            end
+          end
+          assert_equal(constant_names[0], constant_names[1])
+        end
+
         def test_suite
           test_case = Class.new(TestCase)
           sub_test_case = test_case.sub_test_case("sub test case") do
