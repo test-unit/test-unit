@@ -108,6 +108,80 @@ module Test
         @my_result.add_notification(notification)
         assert_equal([@failure, @error, notification], @my_result.faults)
       end
+
+      def test_threads
+        result = TestResult.new
+        n_threads = 4
+        n_tests = 5000
+        threads = n_threads.times.collect do
+          Thread.new do
+            n_tests.times do
+              result.add_run
+              result.add_pass
+              result.add_assertion
+              result.add_failure("failure")
+              result.add_error("error")
+              result.add_pending("pending")
+              result.add_omission("omission")
+              result.add_notification("notification")
+            end
+          end
+        end
+        threads.each(&:join)
+        n = n_threads * n_tests
+        assert_equal([n] * 8 + [n * 5],
+                     [
+                       result.run_count,
+                       result.pass_count,
+                       result.assertion_count,
+                       result.failure_count,
+                       result.error_count,
+                       result.pending_count,
+                       result.omission_count,
+                       result.notification_count,
+                       result.faults.size,
+                     ])
+      end
+
+      def test_add_in_listener
+        result = TestResult.new
+        result.add_listener(TestResult::FAULT) do
+          # This is in another thread because this must not wait for the
+          # thread that calls this listener.
+          Thread.new {result.add_assertion}.join
+        end
+        result.add_error("error")
+        assert_equal([1, 1], [result.error_count, result.assertion_count])
+      end
+    end
+
+    class TestTestResultSignalHandler < TestCase
+      class << self
+        # We can't set a signal handler in non-main Ractor.
+        def parallel_safe?
+          false
+        end
+      end
+
+      def test_add_assertion
+        omit("Windows doesn't support SIGUSR2") if Gem.win_platform?
+        result = TestResult.new
+        called = false
+        default_handler = trap(:USR2) do
+          result.add_assertion
+          called = true
+        end
+        begin
+          Process.kill(:USR2, Process.pid)
+          100.times do
+            break if called
+            sleep(0.01)
+          end
+        ensure
+          trap(:USR2, default_handler || "DEFAULT")
+        end
+        assert_equal([true, 1], [called, result.assertion_count])
+      end
     end
   end
 end

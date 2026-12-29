@@ -54,23 +54,24 @@ module Test
         @problem_checkers = []
         @faults = []
         @stop_tag = nil
+        @mutex = Mutex.new
         initialize_containers
       end
 
       # Records a test run.
       def add_run(result=self)
-        @run_count += 1
+        synchronize {@run_count += 1}
         notify_listeners(FINISHED, result)
         notify_changed
       end
 
       def add_pass
-        @pass_count += 1
+        synchronize {@pass_count += 1}
       end
 
       # Records an individual assertion.
       def add_assertion
-        @assertion_count += 1
+        synchronize {@assertion_count += 1}
         notify_listeners(PASS_ASSERTION, self)
         notify_changed
       end
@@ -126,12 +127,30 @@ module Test
       end
 
       private
+      # The thread runner adds results from multiple threads.
+      #
+      # Don't call listeners in this. They may call methods in tests such
+      # as Exception#message, and the methods may use other locks.
+      def synchronize
+        locked = false
+        begin
+          @mutex.synchronize do
+            locked = true
+            yield
+          end
+        rescue ThreadError
+          raise if locked
+          # We can't lock a mutex in a signal handler.
+          yield
+        end
+      end
+
       def notify_changed
         notify_listeners(CHANGED, self)
       end
 
       def notify_fault(fault)
-        @faults << fault
+        synchronize {@faults << fault}
         notify_listeners(FAULT, fault)
       end
     end
