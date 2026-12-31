@@ -76,7 +76,7 @@ module Test
         end
 
         def test_receive_no_data
-          assert_equal({:status => :exited}, receive(""))
+          assert_equal({:status => :exited}, receive(String.new))
         end
 
         def test_receive_incomplete_data
