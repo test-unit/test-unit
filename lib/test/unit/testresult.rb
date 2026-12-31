@@ -54,7 +54,7 @@ module Test
         @problem_checkers = []
         @faults = []
         @stop_tag = nil
-        @mutex = Mutex.new
+        @mutex = Thread::Mutex.new
         initialize_containers
       end
 
@@ -132,17 +132,10 @@ module Test
       # Don't call listeners in this. They may call methods in tests such
       # as Exception#message, and the methods may use other locks.
       def synchronize
-        locked = false
-        begin
-          @mutex.synchronize do
-            locked = true
-            yield
-          end
-        rescue ThreadError
-          raise if locked
-          # We can't lock a mutex in a signal handler.
-          yield
-        end
+        @mutex.synchronize {yield}
+      rescue ThreadError
+        # We can't lock a mutex in a signal handler.
+        yield
       end
 
       def notify_changed
