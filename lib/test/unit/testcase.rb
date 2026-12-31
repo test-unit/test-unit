@@ -633,25 +633,18 @@ module Test
           #
           # We can't use "\n", "=", "+" and "/" in base64 as class name.
           #
-          # Sub test cases can have the same name. The location is used
-          # to distinguish them because test files may be loaded in a
-          # different order in each process.
-          id = sub_test_case.name.b
-          if location
-            path, line = location
-            begin
-              path = File.realpath(path)
-            rescue SystemCallError
-              # This is not a file. For example, this is "(eval)".
-            end
-            id << "\n#{path}:#{line}".b
-          end
-          encoded_id = [id].pack("m").delete("\n=+/")
-          constant_name = "TEST_#{encoded_id}"
+          # Sub test cases can have the same name. The line number is
+          # used to distinguish them because test files may be loaded in
+          # a different order in each process. The path isn't used
+          # because backtraces show this name.
+          encoded_name = [sub_test_case.name].pack("m").delete("\n=+/")
+          _path, line = location
+          base_constant_name = ["TEST", encoded_name, line].compact.join("_")
+          constant_name = base_constant_name
           n = 1
           while const_defined?(constant_name, false)
             n += 1
-            constant_name = "TEST_#{encoded_id}_#{n}"
+            constant_name = "#{base_constant_name}_#{n}"
           end
           const_set(constant_name, sub_test_case)
           sub_test_case
