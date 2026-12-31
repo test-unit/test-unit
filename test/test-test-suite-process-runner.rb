@@ -1,7 +1,6 @@
 require "test/unit"
 
 require "stringio"
-require "timeout"
 require "tmpdir"
 
 module Test
@@ -33,17 +32,26 @@ module Test
                       "--no-use-color",
                       test_path,
                       [:out, :err] => [output_path, "w"])
-          begin
-            _, status = Timeout.timeout(TIMEOUT_SECONDS) do
-              Process.waitpid2(pid)
-            end
-          rescue Timeout::Error
+          status = wait_process(pid)
+          if status.nil?
             Process.kill(:KILL, pid)
             Process.waitpid(pid)
             flunk("The test run didn't finish:\n#{File.read(output_path)}")
           end
           [status.success?, File.read(output_path)]
         end
+      end
+
+      # Timeout isn't used because it leaves a thread. With Ruby 4.0 on
+      # Windows, Ractor#value in other tests may not return when there is
+      # another thread.
+      def wait_process(pid)
+        (TIMEOUT_SECONDS * 10).times do
+          _, status = Process.waitpid2(pid, Process::WNOHANG)
+          return status if status
+          sleep(0.1)
+        end
+        nil
       end
 
       def extract_results(output)
