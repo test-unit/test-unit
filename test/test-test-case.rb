@@ -1168,7 +1168,8 @@ module Test
               test_case.const_get(name, false).public_instance_methods(false)
             end
           end
-          assert_equal(constant_names[0], constant_names[1])
+          assert_equal([2, constant_names[0]],
+                       [constant_names[0].size, constant_names[1]])
         end
 
         def test_suite
