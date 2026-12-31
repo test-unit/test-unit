@@ -163,7 +163,7 @@ module Test
           tests
         end
 
-        def test_data_label
+        def create_same_data_label_test_suite
           test_case = Class.new(TestCase) do
             def test_data(data)
             end
@@ -175,8 +175,22 @@ module Test
             test.same_name_ordinal = data
             test_suite << test
           end
+          test_suite
+        end
+
+        def test_data_label
+          test_suite = create_same_data_label_test_suite
           assert_equal([1, 2],
                        find_tests(test_suite).collect(&:data))
+        end
+
+        def test_data_label_different_constant_name
+          test_suite = create_same_data_label_test_suite
+          test_finder = TestFinder.new(test_suite)
+          tests = test_suite.tests.collect do |test|
+            test_finder.find(["TEST_X", test.name, test.same_name_ordinal])
+          end
+          assert_equal([1, 2], tests.collect(&:data))
         end
 
         # They must have constant names. Workers can't distinguish

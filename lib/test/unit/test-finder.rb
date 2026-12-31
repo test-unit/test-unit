@@ -9,7 +9,7 @@ module Test
     class TestFinder # :nodoc:
       def initialize(test_suite)
         @tests = {}
-        @tests_by_name = {}
+        @tests_without_constant_name = {}
         add_suite(test_suite)
       end
 
@@ -27,8 +27,7 @@ module Test
         # one in the main process. For example, a method that is shared
         # by test files defines sub test cases that have the same name
         # and the test files are loaded in a different order.
-        _constant_name, name, = id
-        @tests[id] || @tests_by_name[name]
+        @tests[id] || @tests_without_constant_name[id.drop(1)]
       end
 
       def create_test_suite(id, test_ids)
@@ -42,16 +41,19 @@ module Test
       end
 
       def add_suite(test_suite)
-        @tests[test_suite.id] ||= test_suite
-        @tests_by_name[test_suite.name] ||= test_suite
+        add_test(test_suite.id, test_suite)
         test_suite.each_test_with_id do |test, id|
           if test.class.test_suite?
             add_suite(test)
           else
-            @tests[id] ||= test
-            @tests_by_name[test.name] ||= test
+            add_test(id, test)
           end
         end
+      end
+
+      def add_test(id, test)
+        @tests[id] ||= test
+        @tests_without_constant_name[id.drop(1)] ||= test
       end
     end
   end
