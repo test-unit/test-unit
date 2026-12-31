@@ -74,7 +74,7 @@ io_open.call do |data_input, data_output|
     run_context = Test::Unit::TestRunContext.new(Test::Unit::TestSuiteRunner)
 
     event_listener = lambda do |event_name, *args|
-      data_output.write(Marshal.dump({status: :event, event_name: event_name, args: args}))
+      Marshal.dump({status: :event, event_name: event_name, args: args}, data_output)
       data_output.flush
     end
     if test.class.test_suite?

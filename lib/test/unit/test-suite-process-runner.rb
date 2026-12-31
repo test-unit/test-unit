@@ -57,7 +57,7 @@ module Test
           end
 
           def send(data)
-            @main_to_worker_output.write(Marshal.dump(data))
+            Marshal.dump(data, @main_to_worker_output)
             @main_to_worker_output.flush
           rescue SystemCallError
             # The worker exited. #receive returns :exited for it.
