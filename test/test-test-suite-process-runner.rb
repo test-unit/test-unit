@@ -110,7 +110,7 @@ end
                          [
                            [
                              "Error: test_1(TestExit): " +
-                             "#{TestSuiteProcessRunner::WorkerExited}: " +
+                             "#{TestSuiteProcessRunner::WorkerExitedError}: " +
                              "A worker process exited: pid PID exit 29",
                            ],
                            "3 tests, 2 assertions, 0 failures, 1 errors",
@@ -145,7 +145,7 @@ end
                          [
                            [
                              "Error: test_2(TestExit): " +
-                             "#{TestSuiteProcessRunner::WorkerExited}: " +
+                             "#{TestSuiteProcessRunner::WorkerExitedError}: " +
                              "A worker process exited: pid PID exit 29: " +
                              "Other tests in TestExit may not be run",
                            ],
@@ -173,7 +173,7 @@ end
                          [
                            [
                              "Error: TestExit: " +
-                             "#{TestSuiteProcessRunner::WorkerExited}: " +
+                             "#{TestSuiteProcessRunner::WorkerExitedError}: " +
                              "A worker process exited: pid PID exit 29: " +
                              "Other tests in TestExit may not be run",
                            ],
@@ -197,7 +197,7 @@ end
           SCRIPT
           worker_exited_error =
             "Error: TestExit: " +
-            "#{TestSuiteProcessRunner::WorkerExited}: " +
+            "#{TestSuiteProcessRunner::WorkerExitedError}: " +
             "A worker process exited: pid PID exit 29"
           assert_equal([
                          false,
@@ -206,7 +206,7 @@ end
                              worker_exited_error,
                              worker_exited_error,
                              "Error: TestExit: " +
-                             "#{TestSuiteProcessRunner::WorkerExited}: " +
+                             "#{TestSuiteProcessRunner::WorkerExitedError}: " +
                              "All worker processes exited before they run: " +
                              "test_1(TestExit), test_2(TestExit)",
                            ],

@@ -19,7 +19,7 @@ module Test
 
       # This is reported as an error when a worker exits before it
       # finishes its tests.
-      class WorkerExited < StandardError
+      class WorkerExitedError < StandardError
       end
 
       class << self
@@ -303,7 +303,7 @@ module Test
         end
 
         def add_error(result, name, message)
-          exception = WorkerExited.new(message)
+          exception = WorkerExitedError.new(message)
           exception.set_backtrace([])
           result.add_error(Error.new(name, exception))
         end
