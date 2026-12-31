@@ -201,6 +201,7 @@ jobs:
             runs-on: "ubuntu-latest"
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 10
     continue-on-error: ${{ matrix.allow-failure || false }}
     steps:
       - uses: actions/checkout@v7
