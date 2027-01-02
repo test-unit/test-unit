@@ -2,6 +2,8 @@
 #
 # License: Ruby's
 
+require "English"
+
 module Test
   module Unit
     class FaultLocationDetector
@@ -19,7 +21,7 @@ module Test
         if /\Ain [`'](.+?)'/ =~ context
           method_name = $1
           if /\Ablock (?:\(.+?\) )?in / =~ method_name
-            method_name = $'
+            method_name = $POSTMATCH
           end
         else
           method_name = nil
