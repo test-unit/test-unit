@@ -112,7 +112,7 @@ module Test
 
       # Records a Test::Unit::Notification.
       def add_notification(notification)
-        @notifications << notification
+        synchronize {@notifications << notification}
         notify_fault(notification)
         notify_changed
       end

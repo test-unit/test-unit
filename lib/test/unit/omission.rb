@@ -194,7 +194,7 @@ module Test
 
       # Records a Test::Unit::Omission.
       def add_omission(omission)
-        @omissions << omission
+        synchronize {@omissions << omission}
         notify_fault(omission)
         notify_changed
       end

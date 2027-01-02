@@ -138,7 +138,7 @@ module Test
 
       # Records a Test::Unit::Failure.
       def add_failure(failure)
-        @failures << failure
+        synchronize {@failures << failure}
         notify_fault(failure)
         notify_changed
       end

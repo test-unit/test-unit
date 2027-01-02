@@ -129,7 +129,7 @@ module Test
 
       # Records a Test::Unit::Pending.
       def add_pending(pending)
-        @pendings << pending
+        synchronize {@pendings << pending}
         notify_fault(pending)
         notify_changed
       end
