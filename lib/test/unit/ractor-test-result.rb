@@ -32,6 +32,8 @@ module Test
 
       def add_error(error)
         send_result(__method__, error)
+      rescue Ractor::Error
+        send_result(__method__, error.truncate_for_sending)
       end
 
       def add_failure(failure)

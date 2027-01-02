@@ -41,7 +41,7 @@ module Test
 
       # Returns the message associated with the error.
       def message
-        "#{@exception.class.name}: #{@exception.message}"
+        @message ||= "#{@exception.class.name}: #{@exception.message}"
       end
 
       # Returns a brief version of the error description.
@@ -67,6 +67,16 @@ module Test
 
       def critical?
         true
+      end
+
+      # Removes the exception to send this by Ractor::Port.
+      #
+      # @api private
+      def truncate_for_sending
+        @message = message
+        @location = location
+        @exception = nil
+        self
       end
     end
 
