@@ -50,14 +50,35 @@ module Test
         @elapsed_time = nil
       end
 
-      def test_names
-        @tests.collect do |test|
+      # Returns the ID that a worker uses to find the same test suite.
+      # The name isn't enough because test cases can have the same name.
+      def id # :nodoc:
+        [constant_name(@test_case), @name]
+      end
+
+      # Yields each test with the ID that a worker uses to find the same
+      # test. Tests in a test case have the same name when they use the
+      # same data label. So the ID has the ordinal number in them.
+      def each_test_with_id # :nodoc:
+        @tests.each do |test|
           if test.class.test_suite?
-            [test.name, test.test_names]
+            yield(test, test.id)
           else
-            test.name
+            yield(test, [constant_name(test.class), test.name, test.same_name_ordinal])
           end
         end
+      end
+
+      def test_ids # :nodoc:
+        ids = []
+        each_test_with_id do |test, id|
+          if test.class.test_suite?
+            ids << [id, test.test_ids]
+          else
+            ids << [id]
+          end
+        end
+        ids
       end
 
       def parallel_safe?
@@ -140,6 +161,17 @@ module Test
 
       def passed?
         @tests.all?(&:passed?)
+      end
+
+      private
+      # Returns the original name because a test case can override .name.
+      def constant_name(test_case)
+        return nil if test_case.nil?
+        name = Module.instance_method(:name).bind(test_case).call
+        # The name of a class in an anonymous class has the address. It's
+        # different in each worker process.
+        return nil if name.nil? or name.start_with?("#<")
+        name
       end
     end
   end

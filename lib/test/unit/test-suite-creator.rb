@@ -24,6 +24,7 @@ module Test
 
       def create
         suite = TestSuite.new(@test_case.name, @test_case)
+        @n_same_name_tests = Hash.new(0)
         collect_test_names.each do |test_name|
           data_sets = extract_data_sets(test_name)
           if data_sets
@@ -60,6 +61,10 @@ module Test
       def append_test(suite, test_name)
         test = @test_case.new(test_name)
         yield(test) if block_given?
+        # This must be set before tests are filtered because workers
+        # don't filter tests.
+        @n_same_name_tests[test.name] += 1
+        test.same_name_ordinal = @n_same_name_tests[test.name]
         suite << test if @skip_valid_check or test.valid?
       end
 

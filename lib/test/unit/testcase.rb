@@ -500,7 +500,7 @@ module Test
         #   case class context.
         # @return [Test::Unit::TestCase] Created sub test case class.
         def sub_test_case(name, &block)
-          sub_test_case = sub_test_case_class(name)
+          sub_test_case = sub_test_case_class(name, block.source_location)
           sub_test_case.class_eval(&block)
           sub_test_case
         end
@@ -617,7 +617,7 @@ module Test
         end
 
         # @private
-        def sub_test_case_class(name)
+        def sub_test_case_class(name, location=nil)
           parent_test_case = self
           sub_test_case = Class.new(self) do
             singleton_class = class << self; self; end
@@ -632,8 +632,21 @@ module Test
           # safely dump even across processes.
           #
           # We can't use "\n", "=", "+" and "/" in base64 as class name.
+          #
+          # Sub test cases can have the same name. The line number is
+          # used to distinguish them because test files may be loaded in
+          # a different order in each process. The path isn't used
+          # because backtraces show this name.
           encoded_name = [sub_test_case.name].pack("m").delete("\n=+/")
-          const_set(:"TEST_#{encoded_name}", sub_test_case)
+          _path, line = location
+          base_constant_name = ["TEST", encoded_name, line].compact.join("_")
+          constant_name = base_constant_name
+          n = 1
+          while const_defined?(constant_name, false)
+            n += 1
+            constant_name = "#{base_constant_name}_#{n}"
+          end
+          const_set(constant_name, sub_test_case)
           sub_test_case
         end
 
@@ -659,6 +672,17 @@ module Test
       # Assigns test data to the test. It is used in internal.
       def assign_test_data(label, data) # :nodoc:
         @internal_data.assign_test_data(label, data)
+      end
+
+      # The ordinal number in the tests that have the same name in the
+      # test case. It is used in internal.
+      def same_name_ordinal # :nodoc:
+        @internal_data.ordinal
+      end
+
+      # It is used in internal.
+      def same_name_ordinal=(ordinal) # :nodoc:
+        @internal_data.ordinal = ordinal
       end
 
       # Returns the test is valid test. It is used in internal.
@@ -1093,7 +1117,9 @@ module Test
         attr_accessor :run_context
         attr_accessor :worker_id
         attr_accessor :n_assertions
+        attr_accessor :ordinal
         def initialize
+          @ordinal = 1
           @start_time = nil
           @elapsed_time = nil
           @passed = true

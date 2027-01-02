@@ -199,25 +199,40 @@ module Test
           @test_suite = @test_case.suite
         end
 
-        def test_test_names
-          assert_equal(["test_in_test_case(test-case)"],
-                       @test_suite.test_names)
+        def test_test_ids
+          assert_equal([[[nil, "test_in_test_case(test-case)", 1]]],
+                       @test_suite.test_ids)
         end
 
-        def test_test_names_sub_test_case
+        def test_test_ids_same_data_label
+          2.times do |i|
+            test = @test_case.new("test_in_test_case")
+            test.assign_test_data("label", i)
+            test.same_name_ordinal = i + 1
+            @test_suite << test
+          end
+          assert_equal([
+                         [[nil, "test_in_test_case(test-case)", 1]],
+                         [[nil, "test_in_test_case[label](test-case)", 1]],
+                         [[nil, "test_in_test_case[label](test-case)", 2]],
+                       ],
+                       @test_suite.test_ids)
+        end
+
+        def test_test_ids_sub_test_case
           sub_test_case = @test_case.sub_test_case("sub-test-case") do
             def test_in_sub_test_case
             end
           end
           @test_suite << sub_test_case.suite
           assert_equal([
-                         "test_in_test_case(test-case)",
+                         [[nil, "test_in_test_case(test-case)", 1]],
                          [
-                           "test-case::sub-test-case",
-                           ["test_in_sub_test_case(test-case::sub-test-case)"],
+                           [nil, "test-case::sub-test-case"],
+                           [[[nil, "test_in_sub_test_case(test-case::sub-test-case)", 1]]],
                          ],
                        ],
-                       @test_suite.test_names)
+                       @test_suite.test_ids)
         end
       end
     end

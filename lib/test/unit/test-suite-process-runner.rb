@@ -192,13 +192,13 @@ module Test
       def run_tests_recursive(test_suite, worker_context, &progress_block)
         run_context = worker_context.run_context
         if test_suite.have_fixture?
-          run_context.test_names << [test_suite.name, test_suite.test_names]
+          run_context.test_names << [test_suite.id, test_suite.test_ids]
         else
-          test_suite.tests.each do |test|
+          test_suite.each_test_with_id do |test, id|
             if test.class.test_suite?
               run_tests_recursive(test, worker_context, &progress_block)
             else
-              run_context.test_names << test.name
+              run_context.test_names << [id]
             end
           end
         end
